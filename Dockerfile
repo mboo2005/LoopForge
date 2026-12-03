@@ -40,7 +40,7 @@ FROM node:22-bookworm
 ARG CODEBUDDY_PACKAGE=@tencent-ai/codebuddy-code@2.167.0
 # Same override as the chatbot stage for the CLI packages installed below.
 ARG NPM_REGISTRY=
-RUN --mount=type=cache,target=/root/.npm apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client bash curl python3 ripgrep \
+RUN --mount=type=cache,target=/root/.npm apt-get update && apt-get install -y --no-install-recommends ca-certificates gh git openssh-client bash curl python3 ripgrep \
  && rm -rf /var/lib/apt/lists/* \
  && if [ -n "${NPM_REGISTRY:-}" ]; then npm config set registry "$NPM_REGISTRY"; fi \
  && npm install -g @openai/codex@0.162.1 @deepseek-ai/dsh@0.2.2-rc.1 @wecom/cli@1.3.4 \
@@ -88,8 +88,15 @@ ENV PATH="/app/bin:${PATH}"
 # so `docker build` stamps the same corner label as the release workflow.
 ARG LOOPFORGE_COMMIT=
 ARG LOOPFORGE_RELEASE_VERSION=
-ENV LOOPFORGE_RELEASE_VERSION=${LOOPFORGE_RELEASE_VERSION}
+ARG LOOPFORGE_BUILD_DATE=
+ARG LOOPFORGE_BROWSER_RELEASE_IMAGE=
+ENV LOOPFORGE_RELEASE_VERSION=${LOOPFORGE_RELEASE_VERSION} \
+    LOOPFORGE_BUILD_DATE=${LOOPFORGE_BUILD_DATE} \
+    LOOPFORGE_BROWSER_RELEASE_IMAGE=${LOOPFORGE_BROWSER_RELEASE_IMAGE}
 RUN --mount=type=bind,source=.,target=/ctx,ro \
     sh /ctx/scripts/image-commit.sh /ctx /app/loopforge-commit
+# The Compose upgrade checks the target image for support for migration 041.
+LABEL io.loopforge.sandbox-catalog="inline"
+LABEL io.loopforge.browser-image=${LOOPFORGE_BROWSER_RELEASE_IMAGE}
 EXPOSE 8080
 ENTRYPOINT ["/app/bin/agentflow"]

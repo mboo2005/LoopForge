@@ -62,7 +62,9 @@ func (r *CatalogRepo) shareScheduleReference(ref domain.AssistantReference, proj
 	if !found {
 		return fmt.Errorf("%w：%s/%s 不存在", ErrSharedScheduleReferences, ref.Type, ref.ID)
 	}
-	if shared {
+	// An owner republishing an older shared LOOP may still need to share its
+	// direct roles. Reusing another project's LOOP must not change its assets.
+	if shared && (ref.Type != "sop" || canonical.ProjectID != projectID) {
 		return nil
 	}
 	if canonical.ProjectID != projectID {
@@ -86,7 +88,7 @@ func (r *CatalogRepo) shareScheduleReference(ref domain.AssistantReference, proj
 }
 
 // Resolve direct references through the same catalog records used by chat.
-// Template-internal roles and skills are resolved by the SOP engine, not here.
+// Template-internal roles and skills are resolved by the LOOP engine, not here.
 func (r *CatalogRepo) sharedScheduleReference(ref domain.AssistantReference) (domain.AssistantReference, bool, bool) {
 	ref = domain.AssistantReference{Type: strings.TrimSpace(ref.Type), ID: strings.TrimSpace(ref.ID)}
 	switch ref.Type {
